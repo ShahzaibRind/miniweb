@@ -16,6 +16,6 @@ export class PeopleController {
     }
     @Get(':id')
     findOne(@Param('id') id: string) {
-        return this.peopleService.fineOne(id);
+        return this.peopleService.findOne(id);
     }
 }
