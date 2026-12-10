@@ -1,8 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { HydratedDocument, Model, Types } from 'mongoose';
 import { Visit } from './visit.schema.js';
 import { InjectModel } from '@nestjs/mongoose';
-import { Person, PersonDocument } from '../people/person.schema.js';
+import { Person } from '../people/person.schema.js';
 
 export type VisitDocument = HydratedDocument<Visit>;
 
@@ -19,6 +19,10 @@ export class VisitsService {
         navigationType: string;
         found?: boolean;
     }) {
+        if(!Types.ObjectId.isValid(data.person)) {
+            throw new BadRequestException(`Invalid person ID: "${data.person}"`);
+        }
+
         const person = await this.personModel.findById(data.person).exec();
 
         if (!person) {
@@ -29,10 +33,26 @@ export class VisitsService {
             address: data.address.trim().toLowerCase(),
         });
 }
+ 
 async findByPerson(personId: string) {
-    return this.visitModel.find({ person: new Types.ObjectId(personId) })
-    .sort({ createdAt: -1 })
-    .populate('person', 'name')
-    .exec();
+    if (!Types.ObjectId.isValid(personId)) {
+      throw new BadRequestException('Invalid person ID.');
     }
+
+    const person = await this.personModel
+      .findById(personId)
+      .exec();
+
+    if (!person) {
+      throw new NotFoundException('Person not found.');
+    }
+
+    return this.visitModel
+      .find({
+        person: new Types.ObjectId(personId),
+      })
+      .sort({ createdAt: -1 })
+      .populate('person', 'name')
+      .exec();
+  }
 }
